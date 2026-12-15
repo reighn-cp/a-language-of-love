@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#08070b">
+<title>a language of love — for ange</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#08070b; color:#f7edf2; font-family: Georgia, "Times New Roman", serif; }
+  body { touch-action: none; }
+  #scene { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; }
+  .topbar { position:fixed; top: max(18px, env(safe-area-inset-top)); left:18px; z-index:2; pointer-events:none; }
+  .eyebrow { color:#d99ab4; font: 10px/1.4 Arial,sans-serif; letter-spacing:.22em; text-transform:lowercase; }
+  h1 { margin:5px 0 3px; font-size:clamp(19px,5vw,27px); font-weight:400; letter-spacing:.02em; }
+  .sub { color:#9b8e99; font:11px Arial,sans-serif; letter-spacing:.05em; }
+  .stats { position:fixed; top: max(82px, calc(env(safe-area-inset-top) + 70px)); left:18px; z-index:2; pointer-events:none; font-family:Arial,sans-serif; }
+  .stat-label { color:#d99ab4; font-size:9px; letter-spacing:.18em; margin-top:12px; }
+  .stat-number { font-size:clamp(23px,7vw,32px); font-weight:300; letter-spacing:-.06em; }
+  .stat-number small { color:#827782; font-size:11px; letter-spacing:0; }
+  .hint { position:fixed; bottom: max(18px, env(safe-area-inset-bottom)); left:0; right:0; z-index:2; text-align:center; color:#9b8e99; font:10px Arial,sans-serif; letter-spacing:.12em; pointer-events:none; }
+  .controls { position:fixed; right:15px; bottom:max(45px, calc(env(safe-area-inset-bottom) + 38px)); z-index:3; display:flex; flex-direction:column; gap:9px; }
+  button { border:1px solid rgba(233,179,202,.35); color:#f4dce7; background:rgba(18,13,21,.72); border-radius:999px; min-width:43px; min-height:43px; padding:0 13px; font:11px Arial,sans-serif; backdrop-filter:blur(8px); }
+  button:active { background:rgba(125,63,91,.55); }
+  .veil { position:fixed; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(5,4,8,.76); opacity:0; pointer-events:none; transition:opacity .35s; }
+  .veil.show { opacity:1; pointer-events:auto; }
+  .letter { width:min(440px,100%); padding:27px 23px 23px; border:1px solid rgba(226,164,190,.35); background:linear-gradient(145deg,rgba(37,20,34,.97),rgba(12,10,16,.98)); box-shadow:0 20px 80px #000; text-align:center; }
+  .letter .tiny { color:#d99ab4; font:10px Arial,sans-serif; letter-spacing:.22em; }
+  .letter h2 { font-weight:400; font-size:25px; margin:13px 0; }
+  .letter p { color:#e2d4dc; font-size:16px; line-height:1.75; margin:0 0 20px; }
+  .letter button { min-width:100px; }
+  .footer-note { color:#827782; font:9px Arial,sans-serif; margin-top:17px; letter-spacing:.08em; }
+  @media (min-width:700px) { .topbar,.stats { left:30px; } .controls { right:28px; } }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<header class="topbar">
+  <div class="eyebrow">a little universe, made with love</div>
+  <h1>a language of love</h1>
+  <div class="sub">for ange, in every way i know how</div>
+</header>
+<section class="stats">
+  <div class="stat-label">love, in words</div>
+  <div class="stat-number" id="wordCount">22,186 <small>/ 22,186</small></div>
+  <div class="stat-label">languages of love</div>
+  <div class="stat-number">117 <small>/ 117</small></div>
+</section>
+<div class="controls">
+  <button id="pause" aria-label="pause rotation">pause</button>
+  <button id="letterBtn">a note ♡</button>
+  <button id="reset">recenter</button>
+</div>
+<div class="hint">drag to turn · touch to explore · tap “a note”</div>
+<div class="veil" id="veil">
+  <article class="letter">
+    <div class="tiny">a little note for you</div>
+    <h2>mahal,</h2>
+    <p>if love had a thousand languages, i'd learn every one just to make sure you never have to wonder how much you mean to me. in every language, in every lifetime, i'd still find a way to tell you that i love you.</p>
+    <p>you make the world feel a little softer. thank you for being you.</p>
+    <div class="tiny">always rooting for you · ♡</div>
+    <div class="footer-note">made for ange, with all my love</div>
+    <button id="close">close</button>
+  </article>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const host = document.getElementById('scene');
+  if (!window.THREE) {
+    host.innerHTML = '<div style="padding:30vh 24px;text-align:center;color:#e8c5d4">this little universe needs an internet connection to load its 3d library ♡</div>';
+    return;
+  }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x08070b);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, .1, 1000);
+  camera.position.set(0, 0, 18);
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  host.appendChild(renderer.domElement);
+
+  const group = new THREE.Group();
+  scene.add(group);
+  const phrases = [
+    'i love you','mahal kita','je t’aime','te amo','ti amo','愛してる','사랑해',
+    'я тебя люблю','ich liebe dich','я кохаю тебе','aku cinta kamu','我爱你',
+    'मैं तुमसे प्यार करता हूँ','আমি তোমায় ভালোবাসি','eu te amo','volim te',
+    'kocham cię','我愛你','te iubesc','seni seviyorum','nakupenda','aishiteru',
+    'ik hou van jou','miluji tě','szerelek','jeg elsker deg','amo-te',
+    'mi amas vin','t’estimo','i adore you','you are loved','my mahal',
+    'my favorite person','in every lifetime','always you','my safe place',
+    'ikaw at ikaw','palagi','mahal na mahal kita','you feel like home'
+  ];
+  const colors = ['#f5e9ef','#e7b4c9','#ffffff','#c987a8','#d8c6d2'];
+  const sprites = [];
+  function makeText(text, color, scale) {
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    c.width = 512; c.height = 128;
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.font = 'italic 42px Georgia';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = color; ctx.shadowBlur = 10;
+    ctx.fillStyle = color; ctx.fillText(text,256,64,490);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false});
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(scale*3.9, scale, 1);
+    return sprite;
+  }
+
+  // A dense, layered spiral of words forms a flower-like 3D bloom.
+  const total = 520;
+  for (let i=0; i<total; i++) {
+    const t = i/total * Math.PI*2*13;
+    const layer = i%5;
+    const petal = Math.sin(t*0.5)*2.3;
+    const radius = 2.0 + Math.abs(petal) + (i/total)*2.7;
+    const x = Math.cos(t)*radius;
+    const y = Math.sin(t)*radius*.72 + Math.sin(t*2.5)*.7;
+    const z = Math.sin(t*.7)*2.2 + (layer-2)*.42;
+    const phrase = phrases[i%phrases.length];
+    const color = colors[i%colors.length];
+    const size = .23 + (i%7)*.025;
+    const s = makeText(phrase, color, size);
+    s.position.set(x,y,z);
+    s.material.opacity = .58 + (i%4)*.1;
+    group.add(s); sprites.push(s);
+  }
+  // luminous center
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(.58,32,32),
+    new THREE.MeshBasicMaterial({color:0x9f526f, transparent:true, opacity:.22})
+  );
+  group.add(core);
+  const glow = new THREE.PointLight(0xd77fa4, 1.4, 18);
+  glow.position.set(0,0,4); scene.add(glow);
+
+  // Fine stars around the bloom.
+  const starGeo = new THREE.BufferGeometry();
+  const starPositions = [];
+  for(let i=0;i<700;i++) {
+    starPositions.push((Math.random()-.5)*34,(Math.random()-.5)*26,(Math.random()-.5)*22-4);
+  }
+  starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+  scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbca3b2,size:.025,transparent:true,opacity:.7})));
+
+  let dragging=false, lastX=0, lastY=0, rotX=0, rotY=0, auto=true;
+  const down = e => { dragging=true; lastX=e.clientX; lastY=e.clientY; };
+  const move = e => {
+    if(!dragging) return;
+    const dx=e.clientX-lastX, dy=e.clientY-lastY;
+    rotY += dx*.005; rotX += dy*.004;
+    lastX=e.clientX; lastY=e.clientY;
+  };
+  const up = () => dragging=false;
+  renderer.domElement.addEventListener('pointerdown',down);
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerup',up);
+  document.getElementById('pause').onclick = e => {
+    auto=!auto; e.currentTarget.textContent=auto?'pause':'play';
+  };
+  document.getElementById('reset').onclick = () => { rotX=0; rotY=0; };
+  const veil=document.getElementById('veil');
+  document.getElementById('letterBtn').onclick=()=>veil.classList.add('show');
+  document.getElementById('close').onclick=()=>veil.classList.remove('show');
+  veil.addEventListener('click',e=>{if(e.target===veil) veil.classList.remove('show');});
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(auto && !dragging) rotY += .0018;
+    group.rotation.y += (rotY-group.rotation.y)*.045;
+    group.rotation.x += (rotX-group.rotation.x)*.045;
+    group.rotation.z = Math.sin(Date.now()*.00025)*.035;
+    const pulse = 1 + Math.sin(Date.now()*.0012)*.035;
+    core.scale.setScalar(pulse);
+    renderer.render(scene,camera);
+  }
+  animate();
+  addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  });
+})();
+</script>
+</body>
+</html>
